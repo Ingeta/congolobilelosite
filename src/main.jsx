@@ -3,6 +3,10 @@ import {createRoot} from 'react-dom/client';
 import './styles.css';
 
 const source='https://congolobilelo.com';
+function textFromHtml(html = '') {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return doc.body.textContent?.trim() || '';
+}
 const posts=[
  {type:'Livre · Essai',title:'Ce n’est pas un luxe',desc:'Un livre original qui explore les défis africains contemporains à travers le prisme de la pensée critique.',image:'https://congolobilelo.com/wp-content/uploads/2025/12/Ce-nest-pas-un-luxe-Web-1200x1200.jpg',tone:'ochre',slug:'/projet/cnpl/'},
  {type:'Livre · Mémoire',title:'Lumumba & Nous',desc:'L’héritage de Lumumba, en débat et en chantier : pourquoi et comment le penser aujourd’hui.',image:'https://congolobilelo.com/wp-content/uploads/2025/07/Visuel-LumumbaNous-1200x1200.jpg',tone:'forest',slug:'/projet/lumumba-nous/'},
@@ -31,6 +35,52 @@ function Header({onAdmin,cart,setCart}){
 }
 function Footer({onAdmin}){return <footer className="footer"><div className="footer-top"><div><span className="brand-mark light">CLL</span><h2>Le sens de nos<br/>publications vient<br/>de demain.</h2></div><div className="footer-note"><span className="eyebrow">Rejoindre la conversation</span><p>Une lettre pour nourrir la réflexion. Pas de bruit, seulement des idées qui comptent.</p><form onSubmit={e=>{e.preventDefault();alert('Merci, votre inscription est enregistrée dans cette démonstration.')}}><input placeholder="Votre adresse e-mail" type="email" required/><button>Je m’inscris <span>↗</span></button></form><small>En vous inscrivant, vous acceptez de recevoir la lettre CLL.</small></div></div><div className="footer-bottom"><span>© 2026 Congo Lobi Lelo · La pensée critique n’est pas un luxe.</span><div><a href="#plateforme">La plateforme</a><a href="#livres">Publications</a><a href="mailto:info@congolobilelo.com">Contact</a><button className="studio-link" onClick={onAdmin}>Studio ↗</button></div></div></footer>}
 function Home({onAdmin,cart,setCart}){
+  const [wpArticles, setWpArticles] = useState([]);
+
+ useEffect(() => {
+   const api = import.meta.env.VITE_WP_API_URL;
+   if (!api) return;
+
+   let cancelled = false;
+
+   async function loadArticles() {
+     try {
+       const response = await fetch(`${api}/posts?per_page=6&_embed=1`);
+       if (!response.ok) throw new Error(`WordPress : ${response.status}`);
+
+       const data = await response.json();
+       if (!cancelled && Array.isArray(data)) setWpArticles(data);
+     } catch (error) {
+       console.error('Impossible de charger les articles WordPress :', error);
+     }
+   }
+
+   loadArticles();
+   return () => { cancelled = true; };
+ }, []);
+
+ const displayArticles = wpArticles.length
+   ? wpArticles.map((post, index) => {
+       const terms = (post._embedded?.['wp:term'] || []).flat();
+       const image =
+         post._embedded?.['wp:featuredmedia']?.[0]?.source_url ||
+         articles[index % articles.length].image;
+
+       return {
+         id: post.id,
+         title: textFromHtml(post.title?.rendered || ''),
+         date: new Intl.DateTimeFormat('fr-FR', {
+           day: 'numeric',
+           month: 'long',
+           year: 'numeric'
+         }).format(new Date(post.date)),
+         cat: terms.slice(0, 2).map(term => term.name).join(' · ') || 'Actualités',
+         excerpt: textFromHtml(post.excerpt?.rendered || ''),
+         image,
+         link: post.link
+       };
+     })
+   : articles;
  const [active,setActive]=useState('Tout');const [showToast,setShowToast]=useState(false);const filtered=active==='Tout'?posts:posts.filter(p=>p.type.includes(active));
  return <><Header onAdmin={onAdmin} cart={cart} setCart={setCart}/><main><section className="hero"><div className="hero-text"><div className="eyebrow"><span className="eyebrow-line"/>Maison d’édition · Plateforme d’idées</div><h1>Le sens de nos<br/><em>publications</em><br/>vient de demain.</h1><p className="hero-lead">Savoirs, expériences & idées pour réinventer l’avenir congolais et africain.</p><div className="hero-buttons"><a href="#plateforme" className="button-dark">Découvrir la plateforme <span>↗</span></a><a href="#manifeste" className="button-text">Lire notre manifeste <span>↗</span></a></div><div className="hero-index"><span>01 — 03</span><div className="index-line"><i/></div><span>Une pensée en mouvement</span></div></div><div className="hero-art"><div className="hero-orbit orbit-a"/><div className="hero-orbit orbit-b"/><div className="hero-sun">lobi<br/><small>demain / hier</small></div><div className="hero-art-text">PENSER<br/>LE CONGO<br/><span>RÉINVENTER</span><br/>NOS FUTURS</div><div className="hero-stamp">LA PENSÉE<br/>CRITIQUE<br/>N’EST PAS<br/>UN LUXE <b>✳</b></div><div className="hero-art-bottom">KINSHASA · 2015 — AUJOURD’HUI</div></div><div className="hero-scroll">DÉFILER <span>↓</span></div></section>
  <div className="ticker"><div>LA PENSÉE CRITIQUE N’EST PAS UN LUXE <b>✳</b> LIRE · COMPRENDRE · AGIR <b>✳</b> LE FUTUR SE FABRIQUE MAINTENANT <b>✳</b> </div></div>
