@@ -38,8 +38,9 @@ function Home({onAdmin,cart,setCart}){
   const [wpArticles, setWpArticles] = useState([]);
 
  useEffect(() => {
-   const api = import.meta.env.VITE_WP_API_URL;
-   if (!api) return;
+   const api =
+  import.meta.env.VITE_WP_API_URL ||
+  'https://congolobilelo.com/CSA/wp-json/wp/v2';
 
    let cancelled = false;
 
