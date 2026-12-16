@@ -77,6 +77,7 @@ function Home({onAdmin,cart,setCart}){
          cat: terms.slice(0, 2).map(term => term.name).join(' · ') || 'Actualités',
          excerpt: textFromHtml(post.excerpt?.rendered || ''),
          image,
+         slug: post.slug,
          link: post.link
        };
      })
