@@ -112,6 +112,64 @@ function GenericAdmin({tab}){
  'SEO':['Référencement & partage','Contrôlez les titres SEO, descriptions, URL canoniques et aperçus sociaux.','Score SEO moyen : 86/100 · Sitemap prêt','Ouvrir les réglages SEO ↗'],
  'Langues':['Traductions & langues','Préparez des versions localisées en français, anglais et lingála.','FR actif · EN en préparation · LN en préparation','Gérer les langues ↗'],
  'Sauvegardes':['Sauvegardes & restauration','Planifiez des copies du site et exportez vos données avant toute mise à jour.','Dernière copie locale : aujourd’hui · stockage distant non connecté','Créer une sauvegarde ↗']};const c=content[tab]||['Espace de gestion',tab,'Gérez cette partie de votre plateforme.','Ouvrir ↗'];return <div className="module-card"><div className="module-symbol">{tab==='Boutique'?'◇':tab==='SEO'?'⌕':tab==='Sauvegardes'?'⟳':'✳'}</div><div><span className="eyebrow">MODULE STUDIO</span><h2>{c[0]}</h2><p>{c[1]}</p><div className="module-meta"><span className="green-dot"/>{c[2]}</div><button className="button-dark" onClick={e=>e.currentTarget.textContent='Module prêt à configurer ↗'}>{c[3]}</button></div><div className="module-side"><b>Connecteurs prévus</b><span>WPBakery · éditeur visuel</span><span>Slider · blocs immersifs</span><span>WPML · localisation</span><span>WooCommerce · commerce</span><span>Yoast SEO · visibilité</span><span>Forms · collecte</span><span>UpdraftPlus · sauvegardes</span></div></div>}
+function ArticlePage({ slug, onAdmin, cart, setCart }) {
+  const [post, setPost] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const api =
+      import.meta.env.VITE_WP_API_URL ||
+      'https://congolobilelo.com/CSA/wp-json/wp/v2';
+
+    let cancelled = false;
+    setPost(null);
+    setError('');
+
+    fetch(`${api}/posts?slug=${encodeURIComponent(slug)}&_embed=1`)
+      .then(response => {
+        if (!response.ok) throw new Error(`Erreur WordPress : ${response.status}`);
+        return response.json();
+      })
+      .then(data => {
+        if (cancelled) return;
+        if (data.length) setPost(data[0]);
+        else setError('Article introuvable.');
+      })
+      .catch(() => {
+        if (!cancelled) setError('Impossible de charger cet article.');
+      });
+
+    return () => { cancelled = true; };
+  }, [slug]);
+
+  const image = post?._embedded?.['wp:featuredmedia']?.[0]?.source_url;
+  const date = post
+    ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(post.date))
+    : '';
+
+  return (
+    <>
+      <Header onAdmin={onAdmin} cart={cart} setCart={setCart} />
+      <main className="article-page">
+        {!post ? (
+          <p className="article-message">{error || 'Chargement de l’article…'}</p>
+        ) : (
+          <article className="article-detail">
+            <a className="article-back" href="/#actualites">← Retour aux actualités</a>
+            <div className="eyebrow">{date}</div>
+            <h1>{textFromHtml(post.title.rendered)}</h1>
+            {image && <img className="article-image-full" src={image} alt="" />}
+            <div
+              className="article-copy"
+              dangerouslySetInnerHTML={{ __html: post.content.rendered }}
+            />
+          </article>
+        )}
+      </main>
+      <Footer onAdmin={onAdmin} />
+    </>
+  );
+}
 function App(){const [admin,setAdmin]=useState(location.pathname==='/admin');const [cart,setCart]=useState(0);useEffect(()=>{const fn=()=>setAdmin(location.pathname==='/admin');window.addEventListener('popstate',fn);return()=>window.removeEventListener('popstate',fn)},[]);const openAdmin=()=>{history.pushState({},'', '/admin');setAdmin(true);window.scrollTo(0,0)};const exit=()=>{history.pushState({},'', '/');setAdmin(false);window.scrollTo(0,0)};return admin?<Admin exit={exit}/>:<Home onAdmin={openAdmin} cart={cart} setCart={setCart}/>}
 
 createRoot(document.getElementById('root')).render(<App/>);
