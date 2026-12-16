@@ -170,6 +170,44 @@ function ArticlePage({ slug, onAdmin, cart, setCart }) {
     </>
   );
 }
-function App(){const [admin,setAdmin]=useState(location.pathname==='/admin');const [cart,setCart]=useState(0);useEffect(()=>{const fn=()=>setAdmin(location.pathname==='/admin');window.addEventListener('popstate',fn);return()=>window.removeEventListener('popstate',fn)},[]);const openAdmin=()=>{history.pushState({},'', '/admin');setAdmin(true);window.scrollTo(0,0)};const exit=()=>{history.pushState({},'', '/');setAdmin(false);window.scrollTo(0,0)};return admin?<Admin exit={exit}/>:<Home onAdmin={openAdmin} cart={cart} setCart={setCart}/>}
+function App() {
+  const [admin, setAdmin] = useState(location.pathname === '/admin');
+  const [cart, setCart] = useState(0);
+
+  useEffect(() => {
+    const updateAdmin = () => setAdmin(location.pathname === '/admin');
+    window.addEventListener('popstate', updateAdmin);
+    return () => window.removeEventListener('popstate', updateAdmin);
+  }, []);
+
+  const openAdmin = () => {
+    history.pushState({}, '', '/admin');
+    setAdmin(true);
+    window.scrollTo(0, 0);
+  };
+
+  const exit = () => {
+    history.pushState({}, '', '/');
+    setAdmin(false);
+    window.scrollTo(0, 0);
+  };
+
+  const match = location.pathname.match(/^\/article\/([^/]+)\/?$/);
+
+  if (match && !admin) {
+    return (
+      <ArticlePage
+        slug={decodeURIComponent(match[1])}
+        onAdmin={openAdmin}
+        cart={cart}
+        setCart={setCart}
+      />
+    );
+  }
+
+  return admin
+    ? <Admin exit={exit} />
+    : <Home onAdmin={openAdmin} cart={cart} setCart={setCart} />;
+}
 
 createRoot(document.getElementById('root')).render(<App/>);
